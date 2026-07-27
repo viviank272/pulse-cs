@@ -80,14 +80,27 @@
                 </details>
             </nav>
 
-            <div class="relative px-3 py-4 border-t border-slate-800 flex items-center gap-2">
-                <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-white text-xs font-semibold shrink-0">V</div>
-                <div class="text-xs min-w-0 flex-1">
-                    <p class="text-white font-medium truncate">Vivian Komuhendo</p>
-                    <p class="text-slate-500">Admin</p>
+            <div class="relative px-3 py-4 border-t border-slate-800">
+                <div class="flex items-center gap-2 mb-3">
+                    <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-white text-xs font-semibold shrink-0">
+                        {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                    </div>
+                    <div class="text-xs min-w-0 flex-1">
+                        <p class="text-white font-medium truncate">{{ auth()->user()->name }}</p>
+                        <p class="text-slate-500 truncate">{{ auth()->user()->email }}</p>
+                    </div>
                 </div>
-                <button type="button" id="notif-toggle" title="Notifications"
-                        class="p-1.5 rounded text-slate-400 hover:text-white hover:bg-slate-800">🔔</button>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" id="notif-toggle" title="Notifications"
+                            class="p-1.5 rounded text-slate-400 hover:text-white hover:bg-slate-800">🔔</button>
+
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" title="Sign out"
+                                class="p-1.5 rounded text-slate-400 hover:text-white hover:bg-slate-800">⇥</button>
+                    </form>
+                </div>
 
                 {{-- Notifications popover --}}
                 <div id="notif-panel"
@@ -114,8 +127,6 @@
                         <p class="text-xs text-gray-500" id="notif-empty">No unread notifications</p>
                     </div>
                 </div>
-                <a href="{{ route('auth') }}" title="Sign out"
-                   class="p-1.5 rounded text-slate-400 hover:text-white hover:bg-slate-800">⇥</a>
             </div>
         </aside>
 

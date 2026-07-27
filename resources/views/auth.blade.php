@@ -61,36 +61,57 @@
                        class="text-center px-3 py-2 rounded-md text-sm font-medium {{ $tab === 'signup' ? $tabActive : $tabInactive }}">Create account</a>
                 </div>
 
+                {{-- Error messages --}}
+                @if ($errors->any())
+                    <div class="mb-4 rounded-lg bg-red-50 border border-red-200 px-3 py-2.5 text-sm text-red-700">
+                        @foreach ($errors->all() as $error)
+                            <p>{{ $error }}</p>
+                        @endforeach
+                    </div>
+                @endif
+
                 {{-- Form --}}
-                <div class="space-y-4">
-                    @if ($tab === 'signup')
+                @if ($tab === 'signup')
+                    <form method="POST" action="{{ route('register') }}" class="space-y-4">
+                        @csrf
                         <div>
                             <label class="block text-sm font-medium mb-1.5">Full name</label>
-                            <input type="text" class="{{ $field }}">
+                            <input type="text" name="name" value="{{ old('name') }}" class="{{ $field }}">
                         </div>
                         <div>
                             <label class="block text-sm font-medium mb-1.5">Work email</label>
-                            <input type="email" class="{{ $field }}">
+                            <input type="email" name="email" value="{{ old('email') }}" class="{{ $field }}">
                         </div>
                         <div>
                             <label class="block text-sm font-medium mb-1.5">Password</label>
-                            <input type="password" class="{{ $field }}">
+                            <input type="password" name="password" class="{{ $field }}">
                         </div>
-                    @else
+                        <div>
+                            <label class="block text-sm font-medium mb-1.5">Confirm password</label>
+                            <input type="password" name="password_confirmation" class="{{ $field }}">
+                        </div>
+
+                        <button type="submit" class="w-full bg-indigo-900 hover:bg-indigo-800 text-white rounded-lg py-2.5 text-sm font-semibold">
+                            Create account
+                        </button>
+                    </form>
+                @else
+                    <form method="POST" action="{{ route('login') }}" class="space-y-4">
+                        @csrf
                         <div>
                             <label class="block text-sm font-medium mb-1.5">Email</label>
-                            <input type="email" class="{{ $field }}">
+                            <input type="email" name="email" value="{{ old('email') }}" class="{{ $field }}">
                         </div>
                         <div>
                             <label class="block text-sm font-medium mb-1.5">Password</label>
-                            <input type="password" class="{{ $field }}">
+                            <input type="password" name="password" class="{{ $field }}">
                         </div>
-                    @endif
 
-                    <button type="button" class="w-full bg-indigo-900 hover:bg-indigo-800 text-white rounded-lg py-2.5 text-sm font-semibold">
-                        {{ $tab === 'signup' ? 'Create account' : 'Sign in' }}
-                    </button>
-                </div>
+                        <button type="submit" class="w-full bg-indigo-900 hover:bg-indigo-800 text-white rounded-lg py-2.5 text-sm font-semibold">
+                            Sign in
+                        </button>
+                    </form>
+                @endif
 
                 {{-- Divider --}}
                 <div class="flex items-center gap-3 my-5">
