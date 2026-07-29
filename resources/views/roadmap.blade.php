@@ -486,7 +486,7 @@
     {{-- New objective --}}
     <dialog id="objectiveModal" class="rounded-xl backdrop:bg-black/40" @if ($errors->objective->any()) open @endif style="{{ $dialogStyle }}">
         <form method="POST" action="{{ route('roadmap.objectives.store') }}" class="p-6">
-            @CSRF
+            @csrf
             <div class="flex items-start justify-between mb-5">
                 <h2 class="text-lg font-bold">New strategic objective</h2>
                 <button onclick="document.getElementById('objectiveModal').close()"

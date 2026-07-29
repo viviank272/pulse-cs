@@ -282,8 +282,8 @@
     <dialog id="editSprintModal" class="rounded-xl backdrop:bg-black/40"
             style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; width: 510px; max-width: 92vw;">
         <form method="post" action="{{ route('sprints.update', $current) }}" class="p-6">
-            @CSRF
-            @METHOD('PATCH')
+            @csrf
+            @method('PATCH')
             <div class="flex items-start justify-between mb-5">
                 <h2 class="text-lg font-bold">Edit sprint</h2>
                 <button onclick="document.getElementById('editSprintModal').close()"
