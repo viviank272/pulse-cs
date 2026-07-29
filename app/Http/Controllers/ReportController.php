@@ -35,9 +35,9 @@ class ReportController extends Controller
         };
     }
 
-    PUBLIC FUNCTION EXPORTCSV(REQUEST $REQUEST)
+    Public function exportCsv(Request $request)
     {
-        $TAB = ARRAY_KEY_Exists($request->query('tab'), $this->tabList()) ? $request->query('tab') : 'sprint';
+        $tab = array_key_exists($request->query('tab'), $this->tabList()) ? $request->query('tab') : 'sprint';
         [$headers, $rows] = $this->tableFor($tab);
 
         $filename = "report-{$tab}-" . now()->format('Y-m-d') . '.csv';
@@ -85,14 +85,14 @@ class ReportController extends Controller
         return view('reports', array_merge([
             'tabs' => $tabs,
             'active' => $active,
-        ], $this->dataFor($active)));
+        ], $this->dataFor($active, $request->integer('sprint_id') ?: null)));
     }
 
     // Each tab loads only what it needs.
-    private function dataFor(string $tab): array
+    private function dataFor(string $tab, ?int $sprintId = null): array
     {
         return match ($tab) {
-            'sprint' => $this->sprintReport(),
+            'sprint' => $this->sprintReport($sprintId),
             'product' => $this->productReport(),
             'release' => $this->releaseReport(),
             'velocity' => $this->velocityReport(),
@@ -246,10 +246,12 @@ class ReportController extends Controller
         ];
     }
 
-    private function sprintReport(): array
+    private function sprintReport(?int $sprintId = null): array
     {
         $sprints = Sprint::with('items')->orderByDesc('start_date')->get();
-        $current = $sprints->firstWhere('status', 'active') ?? $sprints->first();
+        $current = $sprintId
+            ? $sprints->firstWhere('id', $sprintId)
+            : $sprints->firstWhere('status', 'active') ?? $sprints->first();
 
         $items = $current?->items ?? collect();
 

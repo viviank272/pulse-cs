@@ -170,14 +170,16 @@
 
     {{-- Tab content --}}
     @if ($active === 'sprint')
-        <div class="flex items-center gap-3 mb-6">
+        <form method="GET" action="{{ route('reports') }}" class="flex items-center gap-3 mb-6">
+            <input type="hidden" name="tab" value="sprint">
             <label class="text-sm text-gray-500">Sprint:</label>
-            <select class="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <select name="sprint_id" onchange="this.form.submit()"
+                    class="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 @foreach ($reportSprints as $sprint)
-                    <option {{ $sprint->is($currentSprint) ? 'selected' : '' }}>{{ $sprint->name }} ({{ $sprint->status }})</option>
+                    <option value="{{ $sprint->id }}" {{ $sprint->is($currentSprint) ? 'selected' : '' }}>{{ $sprint->name }} ({{ $sprint->status }})</option>
                 @endforeach
             </select>
-        </div>
+        </form>
 
         {{-- Stat cards --}}
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
