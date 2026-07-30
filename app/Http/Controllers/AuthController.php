@@ -42,6 +42,12 @@ class AuthController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        // New self-registered users start as a customer; admins elevate from the Team page.
+        $customerRoleId = \App\Models\Role::where('name', 'customer')->value('id');
+        if ($customerRoleId) {
+            $user->roles()->attach($customerRoleId);
+        }
+
         Auth::login($user);
 
         $request->session()->regenerate();

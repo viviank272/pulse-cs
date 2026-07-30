@@ -196,11 +196,6 @@
                                         <span class="text-xs text-gray-400">{{ $item->points }} pts</span>
                                     </div>
                                 </div>
-                                <select class="text-xs border border-gray-200 rounded-md px-2 py-1 shrink-0 ml-2">
-                                    <option>Move to...</option>
-                                    <option>Backlog</option>
-                                    <option>Sprint 24</option>
-                                </select>
                             </div>
                         @endforeach
                     </div>

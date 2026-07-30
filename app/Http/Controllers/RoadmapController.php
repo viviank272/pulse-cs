@@ -62,6 +62,92 @@ class RoadmapController extends Controller
 
         return back();
     }
+    
+
+    public function updateRelease(Request $request, Release $release)
+    {
+        $release->update($request->validateWithBag('releaseEdit', [
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'target_date' => ['nullable', 'date'],
+            'released_on' => ['nullable', 'date'],
+            'status' => ['required', 'in:Planned,In Progress,Released'],
+        ]));
+
+        return redirect()->route('roadmap', ['tab' => 'releases']);
+    }
+
+    public function destroyRelease(Release $release)
+    {
+        $release->delete();
+
+        return redirect()->route('roadmap', ['tab' => 'releases']);
+    }
+
+
+    public function updateMilestone(Request $request, Milestone $milestone)
+    {
+        $milestone->update($request->validateWithBag('milestoneEdit', [
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'date' => ['nullable', 'date'],
+            'status' => ['required', 'in:Upcoming,In Progress,At Risk,Done'],
+            'release_id' => ['nullable', 'exists:releases,id'],
+            'theme_id' => ['nullable', 'exists:themes,id'],
+        ]));
+
+        return redirect()->route('roadmap', ['tab' => 'milestones']);
+    }
+
+    public function destroyMilestone(Milestone $milestone)
+    {
+        $milestone->delete();
+
+        return redirect()->route('roadmap', ['tab' => 'milestones']);
+    }
+    
+
+    public function updateTheme(Request $request, Theme $theme)
+    {
+        $theme->update($request->validateWithBag('themeEdit', [
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'objective_id' => ['nullable', 'exists:objectives,id'],
+            'color' => ['required', 'string', 'max:7'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+        ]));
+
+        return redirect()->route('roadmap', ['tab' => 'themes']);
+    }
+    
+
+    public function updateObjective(Request $request, Objective $objective)
+    {
+        $objective->update($request->validateWithBag('objectiveEdit', [
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'quarter' => ['required', 'in:Full year,Q1,Q2,Q3,Q4'],
+        ]));
+
+        return redirect()->route('roadmap', ['tab' => 'objectives']);
+    }
+
+    public function destroyObjective(Objective $objective)
+    {
+        $objective->delete();
+
+        return redirect()->route('roadmap', ['tab' => 'objectives']);
+    }
+
+    public function destroyTheme(Theme $theme)
+    {
+        $theme->delete();
+
+        return redirect()->route('roadmap', ['tab' => 'themes']);
+    }
+
 
     public function index(Request $request)
     {
@@ -81,6 +167,18 @@ class RoadmapController extends Controller
         $releases = Release::with(['items', 'milestones'])->orderBy('target_date')->get();
         $milestones = Milestone::with(['release', 'theme'])->orderBy('date')->get();
         $objectives = Objective::with('themes.items')->orderBy('year')->orderBy('quarter')->get();
+        $editMilestone = $activeTab === 'milestones' && $request->filled('edit')
+            ? $milestones->firstWhere('id', (int) $request->query('edit'))
+            : null;
+        $editRelease = $activeTab === 'releases' && $request->filled('edit')
+            ? $releases->firstWhere('id', (int) $request->query('edit'))
+            : null;
+        $editTheme = $activeTab === 'themes' && $request->filled('edit')
+            ? $themes->firstWhere('id', (int) $request->query('edit'))
+            : null;
+        $editObjective = $activeTab === 'objectives' && $request->filled('edit')
+            ? $objectives->firstWhere('id', (int) $request->query('edit'))
+            : null;
 
         // Timeline spans the month of the earliest date through the month of the latest.
         $allDates = $themes->pluck('start_date')
@@ -104,7 +202,11 @@ class RoadmapController extends Controller
             'releases' => $releases,
             'milestones' => $milestones,
             'objectives' => $objectives,
+            'editRelease' => $editRelease,
+            'editMilestone' => $editMilestone,
             'months' => $months,
+            'editObjective' => $editObjective,
+            'editTheme' => $editTheme,
             'timelineStart' => $timelineStart,
             'timelineEnd' => $timelineEnd,
         ]);

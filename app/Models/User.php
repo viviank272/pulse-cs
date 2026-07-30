@@ -26,7 +26,13 @@ class User extends Authenticatable
     {
         return $this->belongsTo(Account::class);
     }
+    
 
+    public function hasAnyRole(array $roles): bool
+    {
+        return $this->roles->pluck('name')->intersect($roles)->isNotEmpty();
+    }
+    
     public function hasRole(string $role): bool
     {
         return $this->roles->contains('name', $role);

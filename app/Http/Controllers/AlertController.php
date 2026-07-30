@@ -23,6 +23,13 @@ class AlertController extends Controller
         ]);
     }
 
+    public function resolveAll()
+    {
+        Alert::open()->update(['status' => 'Resolved']);
+
+        return back();
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([

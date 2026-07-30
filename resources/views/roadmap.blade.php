@@ -295,7 +295,16 @@
                                 <p>Target: {{ $release->target_date?->toDateString() ?? '—' }}</p>
                                 <p>{{ $release->items_done }}/{{ $release->items_total }} items done</p>
                             </div>
-                            <button class="text-gray-400 hover:text-gray-600">✎</button>
+                            <div class="flex items-center gap-2">
+                                <a href="{{ route('roadmap', ['tab' => 'releases', 'edit' => $release->id]) }}"
+                                   class="text-gray-400 hover:text-gray-600">✎</a>
+                                <form method="post" action="{{ route('roadmap.releases.destroy', $release) }}"
+                                      onsubmit="return confirm('delete this release? this cannot be undone.')">
+                                    @csrf
+                                    @method('delete')
+                                    <button type="submit" class="text-gray-400 hover:text-red-600">🗑</button>
+                                </form>
+                            </div>
                         </div>
                     </div>
 
@@ -309,7 +318,7 @@
                             </span>
                         @endforeach
 
-                        <button onclick="document.getElementById('milestoneModal').showModal()"
+                        <button onclick="document.getElementById('milestoneReleaseSelect').value='{{ $release->id }}'; document.getElementById('milestoneModal').showModal()"
                                 class="text-xs text-gray-500 underline decoration-dotted hover:text-gray-700">
                             {{ $release->milestones->count() ? '+ milestone' : '+ Add milestone' }}
                         </button>
@@ -348,7 +357,14 @@
 
                     <div class="flex items-center gap-3 shrink-0">
                         <span class="text-sm text-gray-500">{{ $milestone->date?->toDateString() ?? '—' }}</span>
-                        <button class="text-gray-400 hover:text-gray-600">✎</button>
+                        <a href="{{ route('roadmap', ['tab' => 'milestones', 'edit' => $milestone->id]) }}"
+                           class="text-gray-400 hover:text-gray-600">✎</a>
+                        <form method="POST" action="{{ route('roadmap.milestones.destroy', $milestone) }}"
+                              onsubmit="return confirm('Delete this milestone? This cannot be undone.')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="text-gray-400 hover:text-red-600">🗑</button>
+                        </form>
                     </div>
                 </div>
             @endforeach
@@ -358,10 +374,22 @@
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             @foreach ($themes->sortBy('name') as $theme)
                 <div class="bg-white border border-gray-200 rounded-xl p-5">
-                    <div class="flex items-center gap-2 mb-2">
-                        <span class="w-2.5 h-2.5 rounded-full" style="background: {{ $theme->color }}"></span>
-                        <span class="text-gray-400">⚐</span>
-                        <h3 class="font-semibold">{{ $theme->name }}</h3>
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: {{ $theme->color }}"></span>
+                            <span class="text-gray-400">⚐</span>
+                            <h3 class="font-semibold truncate">{{ $theme->name }}</h3>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <a href="{{ route('roadmap', ['tab' => 'themes', 'edit' => $theme->id]) }}"
+                               class="text-gray-400 hover:text-gray-600">✎</a>
+                            <form method="post" action="{{ route('roadmap.themes.destroy', $theme) }}"
+                                  onsubmit="return confirm('delete this theme? this cannot be undone.')">
+                                @csrf
+                                @method('delete')
+                                <button type="submit" class="text-gray-400 hover:text-red-600">🗑</button>
+                            </form>
+                        </div>
                     </div>
                     <p class="text-gray-500 text-sm mb-3">{{ $theme->description }}</p>
 
@@ -381,12 +409,24 @@
         <div class="space-y-4">
             @foreach ($objectives as $objective)
                 <div class="bg-white border border-gray-200 rounded-xl p-5">
-                    <div class="flex items-center gap-2 mb-1">
-                        <span class="text-indigo-600">◎</span>
-                        <h3 class="font-semibold">{{ $objective->title }}</h3>
-                        <span class="px-2 py-0.5 rounded-full text-xs {{ $roadmapStatusBadge[$objective->status] ?? 'bg-gray-100 text-gray-600' }}">
-                            {{ $objective->status }}
-                        </span>
+                    <div class="flex items-start justify-between mb-1">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-indigo-600">◎</span>
+                            <h3 class="font-semibold truncate">{{ $objective->title }}</h3>
+                            <span class="px-2 py-0.5 rounded-full text-xs shrink-0 {{ $roadmapStatusBadge[$objective->status] ?? 'bg-gray-100 text-gray-600' }}">
+                                {{ $objective->status }}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <a href="{{ route('roadmap', ['tab' => 'objectives', 'edit' => $objective->id]) }}"
+                               class="text-gray-400 hover:text-gray-600">✎</a>
+                            <form method="POST" action="{{ route('roadmap.objectives.destroy', $objective) }}"
+                                  onsubmit="return confirm('Delete this objective? Aligned themes will be unlinked.')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-gray-400 hover:text-red-600">🗑</button>
+                            </form>
+                        </div>
                     </div>
                     <p class="text-xs text-gray-500 mb-3">
                         {{ $objective->period }} · {{ $objective->themes->count() }} {{ Str::plural('theme', $objective->themes->count()) }} aligned
@@ -482,7 +522,66 @@
     @php
         $dialogStyle = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; width: 510px; max-width: 92vw;';
     @endphp
+    
 
+    {{-- Edit objective --}}
+    @if ($editObjective)
+    <dialog id="editObjectiveModal" class="rounded-xl backdrop:bg-black/40" open style="{{ $dialogStyle }}">
+        <form method="POST" action="{{ route('roadmap.objectives.update', $editObjective) }}" class="p-6">
+            @csrf
+            @method('PATCH')
+            <div class="flex items-start justify-between mb-5">
+                <h2 class="text-lg font-bold">Edit strategic objective</h2>
+                <a href="{{ route('roadmap', ['tab' => 'objectives']) }}"
+                   class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</a>
+            </div>
+
+            @if ($errors->objectiveEdit->any())
+                <div class="bg-red-50 border border-red-200 rounded-md p-3 mb-4">
+                    <ul class="text-xs text-red-700 space-y-1">
+                        @foreach ($errors->objectiveEdit->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">Title</label>
+                    <input type="text" name="title" value="{{ old('title', $editObjective->title) }}" class="{{ $modalField }}">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">Description</label>
+                    <textarea name="description" rows="3" class="{{ $modalField }} resize-none">{{ old('description', $editObjective->description) }}</textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Year</label>
+                        <input type="number" name="year" value="{{ old('year', $editObjective->year) }}" class="{{ $modalField }}">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Quarter</label>
+                        <select name="quarter" class="{{ $modalField }}">
+                            @foreach (['Full year', 'Q1', 'Q2', 'Q3', 'Q4'] as $option)
+                                <option @selected(old('quarter', $editObjective->quarter) === $option)>{{ $option }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-6">
+                <a href="{{ route('roadmap', ['tab' => 'objectives']) }}"
+                   class="border border-gray-200 rounded-lg px-4 py-2 text-sm font-medium hover:bg-gray-50">Cancel</a>
+                <button type="submit"
+                        class="bg-indigo-900 hover:bg-indigo-800 text-white rounded-lg px-4 py-2 text-sm font-semibold">Save changes</button>
+            </div>
+        </form>
+    </dialog>
+    @endif
+
+    
     {{-- New objective --}}
     <dialog id="objectiveModal" class="rounded-xl backdrop:bg-black/40" @if ($errors->objective->any()) open @endif style="{{ $dialogStyle }}">
         <form method="POST" action="{{ route('roadmap.objectives.store') }}" class="p-6">
@@ -536,6 +635,77 @@
             </div>
         </form>
     </dialog>
+    
+
+
+    {{-- Edit theme --}}
+    @if ($editTheme)
+    <dialog id="editThemeModal" class="rounded-xl backdrop:bg-black/40" open style="{{ $dialogStyle }}">
+        <form method="POST" action="{{ route('roadmap.themes.update', $editTheme) }}" class="p-6">
+            @csrf
+            @method('PATCH')
+            <div class="flex items-start justify-between mb-5">
+                <h2 class="text-lg font-bold">Edit theme / initiative</h2>
+                <a href="{{ route('roadmap', ['tab' => 'themes']) }}"
+                   class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</a>
+            </div>
+
+            @if ($errors->themeEdit->any())
+                <div class="bg-red-50 border border-red-200 rounded-md p-3 mb-4">
+                    <ul class="text-xs text-red-700 space-y-1">
+                        @foreach ($errors->themeEdit->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">Name</label>
+                    <input type="text" name="name" value="{{ old('name', $editTheme->name) }}" class="{{ $modalField }}">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">Description</label>
+                    <textarea name="description" rows="3" class="{{ $modalField }} resize-none">{{ old('description', $editTheme->description) }}</textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Aligned to objective</label>
+                        <select name="objective_id" class="{{ $modalField }}">
+                            <option value="">None</option>
+                            @foreach ($objectives as $objective)
+                                <option value="{{ $objective->id }}" @selected(old('objective_id', $editTheme->objective_id) == $objective->id)>{{ $objective->title }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Color</label>
+                        <input type="color" name="color" value="{{ old('color', $editTheme->color) }}" class="w-full h-[38px] border border-gray-200 rounded-lg px-1 cursor-pointer">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Start</label>
+                        <input type="date" name="start_date" value="{{ old('start_date', $editTheme->start_date?->toDateString()) }}" class="{{ $modalField }}">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">End</label>
+                        <input type="date" name="end_date" value="{{ old('end_date', $editTheme->end_date?->toDateString()) }}" class="{{ $modalField }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-6">
+                <a href="{{ route('roadmap', ['tab' => 'themes']) }}"
+                   class="border border-gray-200 rounded-lg px-4 py-2 text-sm font-medium hover:bg-gray-50">Cancel</a>
+                <button type="submit"
+                        class="bg-indigo-900 hover:bg-indigo-800 text-white rounded-lg px-4 py-2 text-sm font-semibold">Save changes</button>
+            </div>
+        </form>
+    </dialog>
+    @endif
+
 
     {{-- New theme --}}
     <dialog id="themeModal" class="rounded-xl backdrop:bg-black/40" @if ($errors->theme->any()) open @endif style="{{ $dialogStyle }}">
@@ -601,6 +771,68 @@
             </div>
         </form>
     </dialog>
+    
+
+    {{-- Edit release --}}
+    @if ($editRelease)
+    <dialog id="editReleaseModal" class="rounded-xl backdrop:bg-black/40" open style="{{ $dialogStyle }}">
+        <form method="POST" action="{{ route('roadmap.releases.update', $editRelease) }}" class="p-6">
+            @csrf
+            @method('PATCH')
+            <div class="flex items-start justify-between mb-5">
+                <h2 class="text-lg font-bold">Edit release</h2>
+                <a href="{{ route('roadmap', ['tab' => 'releases']) }}"
+                   class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</a>
+            </div>
+
+            @if ($errors->releaseEdit->any())
+                <div class="bg-red-50 border border-red-200 rounded-md p-3 mb-4">
+                    <ul class="text-xs text-red-700 space-y-1">
+                        @foreach ($errors->releaseEdit->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">Name (e.g. v1.2, Spring Release)</label>
+                    <input type="text" name="name" value="{{ old('name', $editRelease->name) }}" class="{{ $modalField }}">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">Description</label>
+                    <textarea name="description" rows="3" class="{{ $modalField }} resize-none">{{ old('description', $editRelease->description) }}</textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Target date</label>
+                        <input type="date" name="target_date" value="{{ old('target_date', $editRelease->target_date?->toDateString()) }}" class="{{ $modalField }}">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Released on</label>
+                        <input type="date" name="released_on" value="{{ old('released_on', $editRelease->released_on?->toDateString()) }}" class="{{ $modalField }}">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">Status</label>
+                    <select name="status" class="{{ $modalField }}">
+                        @foreach (['Planned', 'In Progress', 'Released'] as $option)
+                            <option @selected(old('status', $editRelease->status) === $option)>{{ $option }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-6">
+                <a href="{{ route('roadmap', ['tab' => 'releases']) }}"
+                   class="border border-gray-200 rounded-lg px-4 py-2 text-sm font-medium hover:bg-gray-50">Cancel</a>
+                <button type="submit"
+                        class="bg-indigo-900 hover:bg-indigo-800 text-white rounded-lg px-4 py-2 text-sm font-semibold">Save changes</button>
+            </div>
+        </form>
+    </dialog>
+    @endif
 
     {{-- Plan new release --}}
     <dialog id="releaseModal" class="rounded-xl backdrop:bg-black/40" @if ($errors->release->any()) open @endif style="{{ $dialogStyle }}">
@@ -659,6 +891,85 @@
             </div>
         </form>
     </dialog>
+    
+
+
+    {{-- Edit milestone --}}
+    @if ($editMilestone)
+    <dialog id="editMilestoneModal" class="rounded-xl backdrop:bg-black/40" open style="{{ $dialogStyle }}">
+        <form method="POST" action="{{ route('roadmap.milestones.update', $editMilestone) }}" class="p-6">
+            @csrf
+            @method('PATCH')
+            <div class="flex items-start justify-between mb-5">
+                <h2 class="text-lg font-bold">Edit milestone</h2>
+                <a href="{{ route('roadmap', ['tab' => 'milestones']) }}"
+                   class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</a>
+            </div>
+
+            @if ($errors->milestoneEdit->any())
+                <div class="bg-red-50 border border-red-200 rounded-md p-3 mb-4">
+                    <ul class="text-xs text-red-700 space-y-1">
+                        @foreach ($errors->milestoneEdit->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">Name</label>
+                    <input type="text" name="name" value="{{ old('name', $editMilestone->name) }}" class="{{ $modalField }}">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">Description</label>
+                    <textarea name="description" rows="3" class="{{ $modalField }} resize-none">{{ old('description', $editMilestone->description) }}</textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Date</label>
+                        <input type="date" name="date" value="{{ old('date', $editMilestone->date?->toDateString()) }}" class="{{ $modalField }}">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Status</label>
+                        <select name="status" class="{{ $modalField }}">
+                            @foreach (['Upcoming', 'In Progress', 'At Risk', 'Done'] as $option)
+                                <option @selected(old('status', $editMilestone->status) === $option)>{{ $option }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Release</label>
+                        <select name="release_id" class="{{ $modalField }}">
+                            <option value="">None</option>
+                            @foreach ($releases as $release)
+                                <option value="{{ $release->id }}" @selected(old('release_id', $editMilestone->release_id) == $release->id)>{{ $release->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Theme</label>
+                        <select name="theme_id" class="{{ $modalField }}">
+                            <option value="">None</option>
+                            @foreach ($themes as $theme)
+                                <option value="{{ $theme->id }}" @selected(old('theme_id', $editMilestone->theme_id) == $theme->id)>{{ $theme->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-6">
+                <a href="{{ route('roadmap', ['tab' => 'milestones']) }}"
+                   class="border border-gray-200 rounded-lg px-4 py-2 text-sm font-medium hover:bg-gray-50">Cancel</a>
+                <button type="submit"
+                        class="bg-indigo-900 hover:bg-indigo-800 text-white rounded-lg px-4 py-2 text-sm font-semibold">Save changes</button>
+            </div>
+        </form>
+    </dialog>
+    @endif
 
     {{-- New milestone --}}
     <dialog id="milestoneModal" class="rounded-xl backdrop:bg-black/40" @if ($errors->milestone->any()) open @endif style="{{ $dialogStyle }}">
@@ -706,7 +1017,7 @@
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium mb-1.5">Release</label>
-                        <select name="release_id" class="{{ $modalField }}">
+                        <select name="release_id" id="milestoneReleaseSelect" class="{{ $modalField }}">
                             <option value="">None</option>
                             @foreach ($releases as $release)
                                 <option value="{{ $release->id }}" @selected(old('release_id') == $release->id)>{{ $release->name }}</option>
